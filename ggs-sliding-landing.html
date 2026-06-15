@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HUUN Sliding — Раздвижное остекление | GGS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,200;1,300&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════
+   GGS DESIGN SYSTEM v2.0 — TOKENS
+═══════════════════════════════════ */
+:root{
+  --c-white:#ffffff; --c-off:#f5f5f3; --c-stone:#eeece8;
+  --c-rule:#e0deda; --c-rule-mid:#cac8c2;
+  --c-ink:#2b2b29; --c-ink-soft:#3d3d3b; --c-ink-light:#575754;
+  --c-text:#1a1a18; --c-text-mid:#6e6e6a; --c-text-muted:#a0a09c;
+  --c-glass:#c2cdd4; --c-glass-dk:#8fa0ac; --c-glass-lt:#dce4e8;
+  --thermal-cold:#6b8fa8; --thermal-semi:#c4a35a;
+  --t-fast:0.2s ease; --t-base:0.3s ease; --t-slow:0.6s ease;
+  --t-spring:0.7s cubic-bezier(0.16,1,0.3,1);
+  --px:80px; --py:112px;
+}
+@media(max-width:1280px){:root{--px:60px}}
+@media(max-width:1024px){:root{--px:40px;--py:80px}}
+@media(max-width:768px){:root{--px:20px;--py:64px}}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Montserrat',sans-serif;-webkit-font-smoothing:antialiased;
+  background:var(--c-off);color:var(--c-text);cursor:none;overflow-x:hidden}
+@media(max-width:768px){body{cursor:auto}}
+img{display:block;max-width:100%}
+a{text-decoration:none}
+
+/* CURSOR */
+@media(pointer:fine){
+  .cursor{position:fixed;width:8px;height:8px;background:var(--c-ink);border-radius:50%;
+    pointer-events:none;z-index:9999;transform:translate(-50%,-50%);
+    transition:width var(--t-fast),height var(--t-fast),background var(--t-fast)}
+  .cursor-ring{position:fixed;width:36px;height:36px;border:1px solid rgba(43,43,41,0.25);
+    border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);
+    transition:width var(--t-base),height var(--t-base),border-color var(--t-base)}
+  body:has(a:hover) .cursor,body:has(button:hover) .cursor{width:12px;height:12px;background:var(--c-glass-dk)}
+  body:has(a:hover) .cursor-ring,body:has(button:hover) .cursor-ring{width:52px;height:52px;border-color:var(--c-glass-dk)}
+}
+
+/* SCROLL REVEAL */
+.sr{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.sr.on{opacity:1;transform:none}
+.sr.d1{transition-delay:.1s}.sr.d2{transition-delay:.2s}
+.sr.d3{transition-delay:.3s}.sr.d4{transition-delay:.4s}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+  .sr{opacity:1;transform:none}
+}
+
+/* ═══════════════════════════════════
+   INTRO — SLIDING ANIMATION
+═══════════════════════════════════ */
+.s-intro{position:fixed;inset:0;z-index:300;pointer-events:none;overflow:hidden}
+.s-intro__rail{position:absolute;left:0;right:0;height:7px;z-index:2;
+  background:rgba(143,160,172,.85);transform:scaleX(0);transform-origin:left}
+.s-intro__rail--top{top:0}
+.s-intro__rail--bot{bottom:0}
+.s-intro__panels{position:absolute;inset:0;display:flex}
+.s-intro__panel{flex:1;height:100%;position:relative;will-change:transform}
+.s-intro__panel-bg{position:absolute;inset:0;background:var(--c-ink)}
+.s-intro__panel-glare{position:absolute;top:0;bottom:0;width:32%;left:18%;
+  background:linear-gradient(90deg,transparent,rgba(194,205,212,.06) 50%,transparent);
+  transform:skewX(-8deg);pointer-events:none}
+.s-intro__panel::after{content:'';position:absolute;top:0;bottom:0;right:0;
+  width:1px;background:rgba(143,160,172,.3);z-index:3}
+.s-intro__panel:last-child::after{display:none}
+.s-intro__bot-rail{position:absolute;bottom:0;left:0;right:0;height:5px;z-index:10;
+  background:rgba(143,160,172,.5)}
+.s-intro__hint{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;gap:18px;opacity:0;z-index:5}
+.s-intro__logo{font-size:11px;font-weight:700;letter-spacing:6px;text-transform:uppercase;
+  color:rgba(255,255,255,.9);display:flex;align-items:center;gap:4px}
+.s-intro__logo .ls{display:inline-flex;align-items:center;justify-content:center;
+  border:1.5px solid currentColor;width:18px;height:18px;font-size:9px}
+.s-intro__arrows{display:flex;gap:6px;align-items:center}
+.s-intro__arrows span{display:block;width:28px;height:1px;background:var(--c-glass);
+  transform:scaleX(0);transform-origin:left}
+.s-intro__word{font-size:8px;font-weight:700;letter-spacing:4px;text-transform:uppercase;color:var(--c-glass)}
+.s-intro.gone{display:none}
+
+/* ═══════════════════════════════════
+   NAV
+═══════════════════════════════════ */
+nav{position:fixed;top:0;left:0;right:0;height:60px;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 var(--px);background:transparent;border-bottom:1px solid transparent;
+  transition:background .4s,border-color .4s}
+nav.scrolled{background:rgba(255,255,255,.94);backdrop-filter:blur(16px);
+  border-bottom-color:var(--c-rule)}
+.nav-logo{font-size:11px;font-weight:700;letter-spacing:6px;text-transform:uppercase;
+  color:var(--c-white);transition:color .4s;display:flex;align-items:center;gap:4px}
+.nav-logo .ls{display:inline-flex;align-items:center;justify-content:center;
+  border:1.5px solid currentColor;width:18px;height:18px;font-size:9px}
+nav.scrolled .nav-logo{color:var(--c-text)}
+.nav-links{display:flex;align-items:center;gap:32px}
+.nav-link{font-size:9px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;
+  color:rgba(255,255,255,.65);transition:color var(--t-fast)}
+.nav-link:hover{color:var(--c-white)}
+nav.scrolled .nav-link{color:var(--c-text-mid)}
+nav.scrolled .nav-link:hover{color:var(--c-text)}
+.nav-cta{color:var(--c-glass)!important;border-bottom:1px solid currentColor;padding-bottom:1px}
+nav.scrolled .nav-cta{color:var(--c-glass-dk)!important}
+/* Пометка сегмента в nav */
+.nav-seg{position:relative}
+.nav-seg::before{content:'';position:absolute;bottom:-4px;left:0;right:0;
+  height:2px;background:var(--c-glass-dk);transform:scaleX(0);transform-origin:left;
+  transition:transform var(--t-base)}
+.nav-seg:hover::before{transform:scaleX(1)}
+@media(max-width:768px){.nav-links{display:none}}
+
+/* ═══════════════════════════════════
+   HERO
+═══════════════════════════════════ */
+.hero{min-height:100vh;position:relative;display:flex;align-items:flex-end;overflow:hidden}
+.hero__bg{position:absolute;inset:0;
+  background:linear-gradient(160deg,rgba(43,43,41,.88) 0%,rgba(43,43,41,.35) 60%),
+  linear-gradient(135deg,#1e2228 0%,#252c32 40%,#1c2025 100%)}
+.hero__rails{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hero__rail{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.04)}
+.hero__content{position:relative;z-index:2;width:100%;
+  padding:0 var(--px) 80px;
+  display:grid;grid-template-columns:1.1fr 1fr;gap:60px;align-items:end}
+.hero__eyebrow{font-size:9px;font-weight:700;letter-spacing:4px;text-transform:uppercase;
+  color:var(--c-glass);display:flex;align-items:center;gap:14px;margin-bottom:24px}
+.hero__eyebrow::before{content:'';width:28px;height:1px;background:var(--c-glass)}
+.hero__h1{font-size:clamp(52px,7.5vw,112px);font-weight:100;line-height:.95;
+  letter-spacing:-2px;color:var(--c-white);margin-bottom:28px}
+.hero__h1 em{font-style:italic;font-weight:200}
+.hero__desc{font-size:13px;font-weight:300;line-height:1.85;
+  color:rgba(255,255,255,.5);max-width:420px;margin-bottom:40px}
+
+/* 3 плитки выбора сегмента */
+.hero__segments{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08)}
+.seg-tile{padding:20px 18px;background:rgba(255,255,255,.03);
+  display:flex;flex-direction:column;gap:8px;
+  transition:background var(--t-base);cursor:pointer;text-decoration:none}
+.seg-tile:hover{background:rgba(255,255,255,.07)}
+.seg-tile__icon{font-size:16px;line-height:1}
+.seg-tile__label{font-size:9px;font-weight:700;letter-spacing:2px;
+  text-transform:uppercase;color:var(--c-glass)}
+.seg-tile__sub{font-size:10px;font-weight:300;color:rgba(255,255,255,.35);line-height:1.5}
+.seg-tile__arrow{font-size:10px;color:rgba(255,255,255,.2);margin-top:4px;
+  transition:color var(--t-fast),transform var(--t-fast)}
+.seg-tile:hover .seg-tile__arrow{color:var(--c-glass);transform:translateX(4px)}
+
+/* Правая колонка hero — статы */
+.hero__right{display:flex;flex-direction:column;align-items:flex-end;
+  justify-content:flex-end;opacity:0;transition:opacity .8s ease .3s}
+.hero__right.vis{opacity:1}
+.hero__stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.07);
+  width:100%;max-width:360px}
+.hero__stat{padding:22px 18px;background:rgba(255,255,255,.03);
+  display:flex;flex-direction:column;gap:5px}
+.hero__stat-num{font-size:30px;font-weight:100;letter-spacing:-1px;
+  color:var(--c-white);line-height:1}
+.hero__stat-label{font-size:8px;font-weight:600;letter-spacing:2px;
+  text-transform:uppercase;color:rgba(255,255,255,.3)}
+
+/* hero scroll hint */
+.hero__scroll{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2;
+  opacity:0;transition:opacity .6s ease .5s}
+.hero__scroll.vis{opacity:1}
+.hero__scroll-line{width:1px;height:36px;
+  background:linear-gradient(to bottom,rgba(255,255,255,.35),transparent);
+  animation:scrollPulse 2.5s ease-in-out infinite}
+.hero__scroll-text{font-size:8px;font-weight:600;letter-spacing:3px;
+  text-transform:uppercase;color:rgba(255,255,255,.25)}
+@keyframes scrollPulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* hero left children — hidden until intro done */
+.hero__left>*{opacity:0}
+
+@media(max-width:768px){
+  .hero__content{grid-template-columns:1fr}
+  .hero__right{display:none}
+  .hero__h1{font-size:clamp(44px,13vw,70px)}
+  .hero__segments{grid-template-columns:1fr}
+}
+
+/* ═══════════════════════════════════
+   BUTTONS & LINKS
+═══════════════════════════════════ */
+.btn{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;
+  font-family:'Montserrat',sans-serif;font-size:10px;font-weight:700;letter-spacing:3px;
+  text-transform:uppercase;border:none;cursor:pointer;
+  transition:background var(--t-base),letter-spacing var(--t-base),gap var(--t-base)}
+.btn-primary{background:var(--c-ink);color:var(--c-white);padding:16px 32px}
+.btn-primary:hover{background:var(--c-glass-dk);letter-spacing:4px}
+.btn-outline-dk{color:var(--c-white);background:transparent;padding:14px 28px;
+  border:1px solid rgba(255,255,255,.3);
+  transition:border-color var(--t-base),color var(--t-base)}
+.btn-outline-dk:hover{border-color:var(--c-glass);color:var(--c-glass)}
+.link-arrow{display:inline-flex;align-items:center;gap:10px;font-size:9px;font-weight:700;
+  letter-spacing:2.5px;text-transform:uppercase;color:var(--c-text);
+  border-bottom:1px solid var(--c-text);padding-bottom:1px;
+  transition:gap var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
+.link-arrow:hover{gap:16px;color:var(--c-glass-dk);border-color:var(--c-glass-dk)}
+.link-arrow-inv{display:inline-flex;align-items:center;gap:10px;font-size:9px;font-weight:700;
+  letter-spacing:2.5px;text-transform:uppercase;color:rgba(255,255,255,.5);
+  border-bottom:1px solid rgba(255,255,255,.2);padding-bottom:1px;
+  transition:gap var(--t-fast),color var(--t-fast),border-color var(--t-fast)}
+.link-arrow-inv:hover{gap:16px;color:var(--c-glass);border-color:var(--c-glass)}
+
+/* THERMAL TAGS */
+.thermal{display:inline-flex;align-items:center;gap:6px;font-size:8px;font-weight:700;
+  letter-spacing:2px;text-transform:uppercase;padding:4px 10px}
+.thermal::before{content:'';width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.thermal.cold{color:var(--thermal-cold);background:rgba(107,143,168,.1)}
+.thermal.cold::before{background:var(--thermal-cold)}
+.thermal.semi{color:var(--thermal-semi);background:rgba(196,163,90,.1)}
+.thermal.semi::before{background:var(--thermal-semi)}
+
+/* EYEBROW */
+.eyebrow{font-size:9px;font-weight:700;letter-spacing:4px;text-transform:uppercase;
+  color:var(--c-glass-dk);display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.eyebrow::before{content:'';width:24px;height:1px;background:var(--c-glass-dk)}
+.eyebrow-inv{color:rgba(194,205,212,.7)}
+.eyebrow-inv::before{background:rgba(194,205,212,.4)}
+
+/* H2 */
+.h2{font-size:clamp(32px,4vw,56px);font-weight:200;line-height:1.05;
+  letter-spacing:-1px;color:var(--c-text);margin-bottom:20px}
+.h2 i{font-style:italic;font-weight:200}
+.h2 b{font-weight:700;font-style:normal}
+.h2-inv{color:var(--c-white)}
+.section-desc{font-size:13px;font-weight:300;line-height:1.85;
+  color:var(--c-text-mid);max-width:520px;margin-bottom:56px}
+.section-desc-inv{color:rgba(255,255,255,.45)}
+
+/* ═══════════════════════════════════
+   MARQUEE
+═══════════════════════════════════ */
+.marquee{overflow:hidden;border-top:1px solid var(--c-rule);
+  border-bottom:1px solid var(--c-rule);padding:13px 0;background:var(--c-stone)}
+.marquee__track{display:flex;width:max-content;animation:marquee 26s linear infinite}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.marquee__item{padding:0 40px;font-size:9px;font-weight:600;letter-spacing:3px;
+  text-transform:uppercase;color:var(--c-text-mid);white-space:nowrap;flex-shrink:0}
+.marquee__item::after{content:'·';color:var(--c-glass-dk);font-size:14px;margin-left:40px}
+
+/* ═══════════════════════════════════
+   SECTION WRAPPER
+═══════════════════════════════════ */
+.section{padding:var(--py) var(--px)}
+.section--dark{background:var(--c-ink)}
+.section--off{background:var(--c-off)}
+.section--stone{background:var(--c-stone)}
+.section--white{background:var(--c-white)}
+
+/* ═══════════════════════════════════
+   SYSTEMS (продукты)
+═══════════════════════════════════ */
+.ptabs{display:flex;border-bottom:1px solid var(--c-rule);margin-bottom:64px}
+.ptab{font-size:9px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+  background:none;border:none;cursor:pointer;padding:16px 28px;color:var(--c-text-muted);
+  border-bottom:2px solid transparent;margin-bottom:-1px;
+  transition:color var(--t-fast),border-color var(--t-fast);font-family:'Montserrat',sans-serif}
+.ptab:hover{color:var(--c-text)}
+.ptab.active{color:var(--c-text);border-bottom-color:var(--c-ink)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+.product-layout{display:grid;grid-template-columns:1.1fr 1fr;gap:64px;align-items:start}
+@media(max-width:768px){.product-layout{grid-template-columns:1fr}}
+
+.product-brand{font-size:9px;font-weight:700;letter-spacing:4px;text-transform:uppercase;
+  color:var(--c-glass-dk);margin-bottom:8px}
+.product-name{font-size:clamp(40px,5vw,64px);font-weight:100;letter-spacing:-2px;
+  color:var(--c-text);line-height:.95;margin-bottom:6px}
+.product-sub{font-size:8px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--c-glass-dk);margin-bottom:20px}
+.product-desc{font-size:13px;font-weight:300;line-height:1.85;color:var(--c-text-mid);
+  margin-bottom:36px;border-left:2px solid var(--c-rule-mid);padding-left:20px}
+
+.specs{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:var(--c-rule);border:1px solid var(--c-rule);margin-bottom:32px}
+.spec{padding:14px 16px;background:var(--c-off);display:flex;flex-direction:column;gap:4px;
+  transition:background var(--t-fast)}
+.spec:hover{background:var(--c-stone)}
+.spec__k{font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--c-text-muted)}
+.spec__v{font-size:13px;font-weight:500;color:var(--c-text)}
+.spec.hi .spec__k{color:var(--thermal-semi)}
+.spec.hi .spec__v{color:var(--thermal-semi)}
+.spec.hi{background:rgba(196,163,90,.05)}
+
+.cfg-label{font-size:8px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--c-text-muted);margin-bottom:10px}
+.cfg-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.cfg-tag{font-size:9px;font-weight:500;letter-spacing:1px;padding:6px 14px;
+  border:1px solid var(--c-rule-mid);color:var(--c-text-mid);
+  transition:border-color var(--t-fast),color var(--t-fast)}
+.cfg-tag:hover{border-color:var(--c-glass-dk);color:var(--c-text)}
+
+.notice{background:rgba(196,163,90,.06);border-left:2px solid var(--thermal-semi);
+  padding:16px 20px;margin-bottom:32px}
+.notice__t{font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--thermal-semi);margin-bottom:6px}
+.notice__d{font-size:12px;font-weight:300;line-height:1.75;color:var(--c-text-mid)}
+.notice__d strong{font-weight:500;color:var(--c-text)}
+
+/* Визуальная карточка системы */
+.vis-wrap{position:sticky;top:80px}
+@media(max-width:768px){.vis-wrap{position:static}}
+.vis-box{background:var(--c-white);border:1px solid var(--c-rule);padding:28px;position:relative}
+.vis-cap{position:absolute;bottom:10px;right:12px;font-size:8px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;color:var(--c-text-muted)}
+.vis-props{border:1px solid var(--c-rule);border-top:none;padding:18px 22px;background:var(--c-off)}
+.vis-props-t{font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--c-text-muted);margin-bottom:10px}
+.vis-prop{font-size:12px;font-weight:300;line-height:1.9;color:var(--c-text-mid)}
+.vis-prop span{color:var(--c-glass-dk);font-weight:600}
+
+/* ═══════════════════════════════════
+   ПРИМЕНЕНИЕ (use cases)
+═══════════════════════════════════ */
+.use-grid{display:grid;grid-template-columns:repeat(3,1fr);
+  gap:1px;background:var(--c-rule);border:1px solid var(--c-rule)}
+.use-card{background:var(--c-white);padding:40px 36px;position:relative;overflow:hidden;
+  transition:background var(--t-base)}
+.use-card:hover{background:var(--c-stone)}
+.use-card__line{position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--c-glass);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .4s cubic-bezier(.4,0,.2,1)}
+.use-card:hover .use-card__line{transform:scaleX(1)}
+.use-num{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--c-glass-dk);margin-bottom:18px}
+.use-title{font-size:17px;font-weight:300;color:var(--c-text);margin-bottom:10px;letter-spacing:-.3px}
+.use-seg{display:inline-block;font-size:7px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;padding:2px 8px;border:1px solid var(--c-rule-mid);
+  color:var(--c-text-muted);margin-bottom:10px}
+.use-text{font-size:12px;font-weight:300;line-height:1.85;color:var(--c-text-mid)}
+@media(max-width:1024px){.use-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.use-grid{grid-template-columns:1fr}}
+
+/* ═══════════════════════════════════
+   BAND
+═══════════════════════════════════ */
+.band{height:70vh;min-height:460px;position:relative;overflow:hidden;display:flex;align-items:flex-end}
+.band__bg{position:absolute;inset:0;
+  background:linear-gradient(90deg,rgba(43,43,41,.8) 0%,rgba(43,43,41,.15) 65%),
+  linear-gradient(145deg,#1a2028 0%,#262e36 50%,#1c2228 100%)}
+.band__content{position:relative;z-index:2;padding:0 var(--px) 72px;
+  max-width:580px;display:flex;flex-direction:column;gap:20px}
+
+/* ═══════════════════════════════════
+   АРХИТЕКТОРАМ
+═══════════════════════════════════ */
+.arch-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;
+  background:var(--c-rule);border:1px solid var(--c-rule)}
+.arch-card{background:var(--c-white);padding:40px 36px;
+  transition:background var(--t-fast)}
+.arch-card:hover{background:var(--c-stone)}
+.arch-card__icon{font-size:22px;margin-bottom:18px}
+.arch-card__title{font-size:14px;font-weight:600;color:var(--c-text);margin-bottom:10px}
+.arch-card__text{font-size:12px;font-weight:300;line-height:1.85;color:var(--c-text-mid)}
+.arch-card__link{display:inline-flex;align-items:center;gap:8px;margin-top:16px;
+  font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--c-glass-dk);border-bottom:1px solid var(--c-rule-mid);padding-bottom:2px;
+  transition:gap var(--t-fast),border-color var(--t-fast)}
+.arch-card__link:hover{gap:14px;border-color:var(--c-glass-dk)}
+@media(max-width:768px){.arch-grid{grid-template-columns:1fr}}
+
+/* Полоса ГОСТ / профиль */
+.tech-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  background:var(--c-rule);border:1px solid var(--c-rule);margin-top:1px}
+.tech-item{background:var(--c-off);padding:22px 20px;display:flex;flex-direction:column;gap:4px}
+.tech-item__k{font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--c-text-muted)}
+.tech-item__v{font-size:13px;font-weight:500;color:var(--c-text)}
+@media(max-width:768px){.tech-strip{grid-template-columns:1fr 1fr}}
+
+/* ═══════════════════════════════════
+   СРАВНЕНИЕ
+═══════════════════════════════════ */
+.compare-wrap{overflow-x:auto}
+.compare-table{width:100%;border-collapse:collapse}
+.compare-table th,.compare-table td{padding:16px 20px;text-align:left;
+  border-bottom:1px solid var(--c-rule);font-size:12px}
+.compare-table th{font-size:8px;font-weight:700;letter-spacing:2.5px;
+  text-transform:uppercase;color:var(--c-text-muted);background:var(--c-stone)}
+.compare-table th:nth-child(3){border-top:2px solid var(--thermal-semi);color:var(--thermal-semi)}
+.compare-table td:first-child{font-size:9px;font-weight:600;letter-spacing:1px;
+  text-transform:uppercase;color:var(--c-text-muted)}
+.compare-table td.v{font-weight:500;color:var(--c-text)}
+.compare-table td.va{color:var(--thermal-semi);font-weight:600}
+.compare-table tr:hover td{background:var(--c-stone)}
+.badge-sm{display:inline-block;font-size:7px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;padding:2px 7px;background:rgba(196,163,90,.1);
+  color:var(--thermal-semi);border:1px solid rgba(196,163,90,.3);margin-left:6px;vertical-align:middle}
+
+/* ═══════════════════════════════════
+   ДИЛЕРАМ
+═══════════════════════════════════ */
+.b2b-divider{background:var(--c-ink);padding:56px var(--px);
+  display:flex;align-items:center;justify-content:space-between;gap:40px;flex-wrap:wrap}
+.b2b-divider__text{font-size:clamp(22px,3vw,36px);font-weight:100;
+  color:var(--c-white);letter-spacing:-.5px;max-width:580px}
+.b2b-divider__text em{font-style:italic}
+
+.dealer-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:80px;align-items:start}
+@media(max-width:1024px){.dealer-grid{grid-template-columns:1fr;gap:48px}}
+
+.dealer-pts{margin-bottom:44px}
+.dealer-pt{display:flex;gap:24px;padding:20px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.dp-n{font-size:11px;font-weight:700;letter-spacing:2px;color:var(--c-glass);flex-shrink:0;padding-top:3px}
+.dp-t{font-size:14px;font-weight:500;color:var(--c-white);margin-bottom:6px}
+.dp-d{font-size:12px;font-weight:300;line-height:1.75;color:rgba(255,255,255,.4)}
+
+.tiers{display:flex;flex-direction:column;gap:1px;background:rgba(255,255,255,.05)}
+.tier{background:var(--c-ink-soft);padding:22px 26px;
+  display:flex;justify-content:space-between;align-items:center;
+  transition:background var(--t-fast)}
+.tier:hover{background:var(--c-ink-light)}
+.tier__info{display:flex;flex-direction:column;gap:3px}
+.tier__name{font-size:11px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase}
+.tier__vol{font-size:10px;font-weight:300;color:rgba(255,255,255,.3)}
+.tier.si .tier__name{color:rgba(200,200,200,.8)}
+.tier.go .tier__name{color:var(--thermal-semi)}
+.tier.pl .tier__name{color:var(--c-glass)}
+.tier__right{text-align:right}
+.tier__pct{font-size:34px;font-weight:100;letter-spacing:-1.5px;color:var(--c-white);line-height:1}
+.tier__disc{font-size:8px;font-weight:600;letter-spacing:2px;text-transform:uppercase;
+  color:rgba(255,255,255,.25)}
+.b2b-track{margin-top:1px;background:rgba(194,205,212,.06);
+  border:1px solid rgba(194,205,212,.14);padding:22px 26px}
+.b2b-track__t{font-size:8px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--c-glass);margin-bottom:10px}
+.b2b-track__d{font-size:12px;font-weight:300;line-height:1.8;color:rgba(255,255,255,.38)}
+
+/* ═══════════════════════════════════
+   ФОРМА (умная — адаптируется под роль)
+═══════════════════════════════════ */
+.form-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:80px;align-items:start}
+@media(max-width:1024px){.form-grid{grid-template-columns:1fr;gap:48px}}
+
+/* Переключатель ролей */
+.role-switcher{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:var(--c-rule);border:1px solid var(--c-rule);margin-bottom:40px}
+.role-btn{padding:16px 14px;background:var(--c-off);cursor:pointer;border:none;
+  font-family:'Montserrat',sans-serif;text-align:left;
+  transition:background var(--t-fast);display:flex;flex-direction:column;gap:4px}
+.role-btn:hover{background:var(--c-stone)}
+.role-btn.active{background:var(--c-ink)}
+.role-btn__icon{font-size:16px}
+.role-btn__label{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--c-text-muted);transition:color var(--t-fast)}
+.role-btn.active .role-btn__label{color:var(--c-glass)}
+.role-btn__sub{font-size:10px;font-weight:300;color:var(--c-text-muted);
+  transition:color var(--t-fast)}
+.role-btn.active .role-btn__sub{color:rgba(255,255,255,.4)}
+
+/* Обещания слева — меняются под роль */
+.form-promise{display:none}
+.form-promise.active{display:block}
+.form-promise__title{font-size:18px;font-weight:300;color:var(--c-text);
+  letter-spacing:-.3px;margin-bottom:20px}
+.form-pts{display:flex;flex-direction:column}
+.form-pt{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--c-rule)}
+.form-pt__n{font-size:9px;font-weight:700;letter-spacing:1.5px;
+  color:var(--c-glass-dk);flex-shrink:0;padding-top:2px}
+.form-pt__t{font-size:12px;font-weight:300;line-height:1.7;color:var(--c-text-mid)}
+.form-pt__t strong{font-weight:500;color:var(--c-text)}
+
+/* Поля */
+.field{display:flex;flex-direction:column;background:var(--c-off);
+  border:1px solid var(--c-rule);transition:border-color var(--t-fast),background var(--t-fast);
+  margin-bottom:1px}
+.field:focus-within{border-color:var(--c-glass-dk);background:var(--c-white)}
+.field__label{font-size:8px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--c-text-muted);padding:12px 16px 0}
+.field__input,.field__select,.field__textarea{border:none;background:transparent;
+  padding:6px 16px 14px;font-family:'Montserrat',sans-serif;font-size:13px;
+  font-weight:400;color:var(--c-text);outline:none;width:100%}
+.field__select{appearance:none;cursor:pointer}
+.field__textarea{resize:none;height:88px;padding-top:10px}
+.form-row2{display:grid;grid-template-columns:1fr 1fr;gap:1px}
+
+/* Доп. поля под роли */
+.role-fields{display:none}
+.role-fields.active{display:contents}
+
+.form-submit{width:100%;background:var(--c-ink);color:var(--c-white);border:none;
+  padding:18px 24px;font-family:'Montserrat',sans-serif;font-size:10px;font-weight:700;
+  letter-spacing:3px;text-transform:uppercase;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;
+  transition:background var(--t-base),letter-spacing var(--t-base);margin-top:1px}
+.form-submit:hover{background:var(--c-glass-dk);letter-spacing:5px}
+.form-submit .arr{transition:transform var(--t-base)}
+.form-submit:hover .arr{transform:translateX(8px)}
+.form-note{font-size:10px;font-weight:300;color:var(--c-text-muted);line-height:1.6;
+  margin-top:16px;padding-top:16px;border-top:1px solid var(--c-rule)}
+.form-contacts{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:var(--c-rule);border:1px solid var(--c-rule);margin-top:1px}
+.fc{background:var(--c-off);padding:14px 18px}
+.fc__k{font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  color:var(--c-text-muted);margin-bottom:4px}
+.fc__v{font-size:12px;font-weight:500;color:var(--c-text)}
+.form-box{background:var(--c-white);border:1px solid var(--c-rule);padding:44px}
+.form-box-title{font-size:20px;font-weight:200;letter-spacing:-.5px;margin-bottom:6px}
+.form-box-sub{font-size:12px;font-weight:300;color:var(--c-text-mid);margin-bottom:28px}
+.success-msg{display:none;text-align:center;padding:40px 20px}
+.success-msg.vis{display:block}
+.success-icon{font-size:36px;margin-bottom:14px}
+.success-title{font-size:26px;font-weight:200;letter-spacing:-.5px;margin-bottom:10px}
+.success-text{font-size:13px;font-weight:300;color:var(--c-text-mid);line-height:1.8}
+
+/* ═══════════════════════════════════
+   FAQ
+═══════════════════════════════════ */
+.faq-cols{display:grid;grid-template-columns:1fr 1fr;gap:0 80px}
+@media(max-width:768px){.faq-cols{grid-template-columns:1fr}}
+.faq-item{border-bottom:1px solid var(--c-rule)}
+.faq-item__q{display:flex;justify-content:space-between;align-items:flex-start;
+  gap:20px;padding:20px 0;cursor:pointer;font-size:13px;font-weight:400;
+  color:var(--c-text);user-select:none;line-height:1.5}
+.faq-icon{font-size:20px;font-weight:100;color:var(--c-text-muted);flex-shrink:0;
+  line-height:1;transition:transform var(--t-base),color var(--t-fast)}
+.faq-item.open .faq-icon{transform:rotate(45deg);color:var(--c-glass-dk)}
+.faq-item__a{font-size:12px;font-weight:300;line-height:1.85;color:var(--c-text-mid);
+  max-height:0;overflow:hidden;transition:max-height .4s ease,padding .3s}
+.faq-item.open .faq-item__a{max-height:300px;padding-bottom:20px}
+.faq-seg-label{font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;
+  color:var(--c-text-muted);margin-bottom:8px;padding-top:32px}
+
+/* ═══════════════════════════════════
+   FOOTER
+═══════════════════════════════════ */
+footer{background:var(--c-ink);padding:72px var(--px) 40px}
+.footer-top{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:60px;
+  padding-bottom:56px;border-bottom:1px solid rgba(255,255,255,.06);margin-bottom:32px}
+@media(max-width:1024px){.footer-top{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){.footer-top{grid-template-columns:1fr;gap:36px}}
+.footer-logo{font-size:11px;font-weight:700;letter-spacing:6px;text-transform:uppercase;
+  color:var(--c-white);display:flex;align-items:center;gap:4px;margin-bottom:14px}
+.footer-logo .ls{display:inline-flex;align-items:center;justify-content:center;
+  border:1.5px solid currentColor;width:18px;height:18px;font-size:9px}
+.footer-about{font-size:11px;font-weight:300;line-height:1.8;
+  color:rgba(255,255,255,.28);max-width:260px}
+.footer-col-t{font-size:8px;font-weight:700;letter-spacing:3px;text-transform:uppercase;
+  color:rgba(255,255,255,.22);margin-bottom:18px}
+.footer-links{display:flex;flex-direction:column;gap:10px}
+.footer-links a{font-size:11px;font-weight:300;color:rgba(255,255,255,.42);
+  transition:color var(--t-fast)}
+.footer-links a:hover{color:var(--c-glass)}
+.footer-contacts{display:flex;flex-direction:column;gap:10px}
+.footer-contact{font-size:11px;font-weight:300;color:rgba(255,255,255,.42);line-height:1.6}
+.footer-bottom{display:flex;justify-content:space-between;align-items:flex-start;
+  gap:20px;flex-wrap:wrap}
+.footer-copy{font-size:10px;font-weight:300;color:rgba(255,255,255,.18);
+  letter-spacing:.5px;line-height:1.7;max-width:600px}
+/* Mini scheme cards */
+.mini-scheme{border:1px solid var(--c-rule);padding:8px;cursor:pointer;
+  background:var(--c-off);transition:border-color var(--t-fast),background var(--t-fast)}
+.mini-scheme:hover{border-color:var(--c-rule-mid);background:var(--c-stone)}
+.mini-scheme.active{border-color:var(--c-glass-dk);background:var(--c-white)}
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<!-- ══════════════════════════════════════════
+     SLIDING INTRO ANIMATION
+══════════════════════════════════════════ -->
+<div class="s-intro" id="sIntro">
+  <div class="s-intro__rail s-intro__rail--top" id="rTop"></div>
+  <div class="s-intro__rail s-intro__rail--bot" id="rBot"></div>
+  <div class="s-intro__panels" id="sPanels">
+    <div class="s-intro__panel" id="ip0">
+      <div class="s-intro__panel-bg"></div>
+      <div class="s-intro__panel-glare"></div>
+      <div class="s-intro__hint" id="sHint">
+        <div class="s-intro__logo">GG<span class="ls">S</span></div>
+        <div class="s-intro__arrows">
+          <span id="a1"></span><span id="a2"></span><span id="a3"></span>
+        </div>
+        <div class="s-intro__word">Sliding</div>
+      </div>
+    </div>
+    <div class="s-intro__panel" id="ip1"><div class="s-intro__panel-bg"></div><div class="s-intro__panel-glare"></div></div>
+    <div class="s-intro__panel" id="ip2"><div class="s-intro__panel-bg"></div><div class="s-intro__panel-glare"></div></div>
+    <div class="s-intro__panel" id="ip3"><div class="s-intro__panel-bg"></div><div class="s-intro__panel-glare"></div></div>
+    <div class="s-intro__panel" id="ip4"><div class="s-intro__panel-bg"></div><div class="s-intro__panel-glare"></div></div>
+  </div>
+  <div class="s-intro__bot-rail"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     NAV — 4 сегмента в якорях
+══════════════════════════════════════════ -->
+<nav id="nav">
+  <a href="#top" class="nav-logo">GG<span class="ls">S</span></a>
+  <div class="nav-links">
+    <a href="#systems" class="nav-link nav-seg">Системы</a>
+    <a href="#apply"   class="nav-link nav-seg">Применение</a>
+    <a href="#arch"    class="nav-link nav-seg">Архитекторам</a>
+    <a href="#dealer"  class="nav-link nav-seg">Дилерам</a>
+    <a href="#form"    class="nav-link nav-cta">Получить расчёт</a>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════
+     HERO
+══════════════════════════════════════════ -->
+<section class="hero" id="top">
+  <div class="hero__bg"></div>
+  <div class="hero__rails" id="heroRails"></div>
+
+  <div class="hero__content">
+    <div class="hero__left">
+      <p class="hero__eyebrow">HUUN · GGS · Производство Россия</p>
+      <h1 class="hero__h1">РАЗДВИЖНОЕ<br>ОСТЕКЛЕНИЕ<br><em>Sliding</em></h1>
+      <p class="hero__desc">Single и Thermal. Алюминиевый профиль российского производства. Поставка 3–7 рабочих дней. Монтаж через сеть сертифицированных дилеров-партнёров GGS.</p>
+
+      <!-- 3 плитки — выбор пути -->
+      <div class="hero__segments">
+        <a href="#apply" class="seg-tile">
+          <div class="seg-tile__icon">🏛</div>
+          <div class="seg-tile__label">Заказчику</div>
+          <div class="seg-tile__sub">Ресторан, дом, отель — узнать стоимость</div>
+          <div class="seg-tile__arrow">→</div>
+        </a>
+        <a href="#arch" class="seg-tile">
+          <div class="seg-tile__icon">📐</div>
+          <div class="seg-tile__label">Архитектору</div>
+          <div class="seg-tile__sub">Технические спецификации, CAD, ГОСТ</div>
+          <div class="seg-tile__arrow">→</div>
+        </a>
+        <a href="#dealer" class="seg-tile">
+          <div class="seg-tile__icon">🤝</div>
+          <div class="seg-tile__label">Дилеру</div>
+          <div class="seg-tile__sub">Условия партнёрства, поставка, маржа</div>
+          <div class="seg-tile__arrow">→</div>
+        </a>
+      </div>
+    </div>
+
+    <div class="hero__right">
+      <div class="hero__stats">
+        <div class="hero__stat">
+          <div class="hero__stat-num">3–7</div>
+          <div class="hero__stat-label">Дней поставка</div>
+        </div>
+        <div class="hero__stat">
+          <div class="hero__stat-num">3 500+</div>
+          <div class="hero__stat-label">Объектов GGS</div>
+        </div>
+        <div class="hero__stat">
+          <div class="hero__stat-num">2018</div>
+          <div class="hero__stat-label">Год основания</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero__scroll">
+    <div class="hero__scroll-line"></div>
+    <span class="hero__scroll-text">Scroll</span>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee">
+  <div class="marquee__track">
+    <span class="marquee__item">Профиль производства России</span>
+    <span class="marquee__item">Алюминий 6063 Т6 · ГОСТ Р 57352-2016</span>
+    <span class="marquee__item">Поставка 3–7 рабочих дней</span>
+    <span class="marquee__item">Sliding Single · Sliding Thermal</span>
+    <span class="marquee__item">Колёса до 150 кг/панель — запатентованная разработка</span>
+    <span class="marquee__item">Нержавеющие рельсы · Самодренирование</span>
+    <span class="marquee__item">Монтаж — сертифицированные дилеры GGS</span>
+    <span class="marquee__item">Профиль производства России</span>
+    <span class="marquee__item">Алюминий 6063 Т6 · ГОСТ Р 57352-2016</span>
+    <span class="marquee__item">Поставка 3–7 рабочих дней</span>
+    <span class="marquee__item">Sliding Single · Sliding Thermal</span>
+    <span class="marquee__item">Колёса до 150 кг/панель — запатентованная разработка</span>
+    <span class="marquee__item">Нержавеющие рельсы · Самодренирование</span>
+    <span class="marquee__item">Монтаж — сертифицированные дилеры GGS</span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     СИСТЕМЫ
+══════════════════════════════════════════ -->
+<section class="section section--off" id="systems">
+  <p class="eyebrow sr">Линейка</p>
+  <h2 class="h2 sr d1">Две системы —<br><em>любая задача</em></h2>
+  <p class="section-desc sr d2">Выберите под объект: холодное Single для открытых пространств или Thermal со стеклопакетом для продлённого сезона.</p>
+
+  <div class="ptabs sr d2">
+    <button class="ptab active" onclick="switchTab('single',this)">SLIDING SINGLE</button>
+    <button class="ptab" onclick="switchTab('thermal',this)">SLIDING THERMAL</button>
+  </div>
+
+  <!-- SINGLE -->
+  <div id="tab-single" class="tab-panel active">
+    <div class="product-layout">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+          <span class="thermal cold">Холодная</span>
+          <span style="font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--c-glass-dk)">🇷🇺 Россия · 3–7 дн.</span>
+        </div>
+        <div class="product-brand">HUUN Sliding</div>
+        <h3 class="product-name">Single</h3>
+        <p class="product-sub">Одиночное стекло · 3 и 5 рельс</p>
+        <p class="product-desc">Холодная раздвижная система. Запатентованные колёса до 150 кг/панель, нержавеющие нижние рельсы с самодренированием, двойной захват, улучшенный замок. Полностью открывает проём — до 100% ширины.</p>
+        <div class="specs">
+          <div class="spec"><div class="spec__k">Ширина</div><div class="spec__v">до 6 000 мм</div></div>
+          <div class="spec"><div class="spec__k">Высота</div><div class="spec__v">до 3 000 мм</div></div>
+          <div class="spec"><div class="spec__k">Площадь 5р</div><div class="spec__v">до 18 м²</div></div>
+          <div class="spec"><div class="spec__k">Площадь 3р</div><div class="spec__v">до 11 м²</div></div>
+          <div class="spec"><div class="spec__k">Панель</div><div class="spec__v">560–1 200 мм</div></div>
+          <div class="spec"><div class="spec__k">Колёса</div><div class="spec__v">до 150 кг/пан.</div></div>
+          <div class="spec"><div class="spec__k">Стекло</div><div class="spec__v">5–6 мм закал.</div></div>
+          <div class="spec"><div class="spec__k">Рельсы</div><div class="spec__v">3 или 5</div></div>
+          <div class="spec"><div class="spec__k">Теплоизол.</div><div class="spec__v">Холодная</div></div>
+        </div>
+        <p class="cfg-label">3-рельс</p>
+        <div class="cfg-tags">
+          <span class="cfg-tag">2 панели, 1 фикс.</span><span class="cfg-tag">3 панели</span>
+          <span class="cfg-tag">Штульп 2+2</span><span class="cfg-tag">Штульп 3+3</span>
+        </div>
+        <p class="cfg-label">5-рельс</p>
+        <div class="cfg-tags">
+          <span class="cfg-tag">4 панели, 1 фикс.</span><span class="cfg-tag">5 панелей</span>
+          <span class="cfg-tag">Штульп 4+4</span><span class="cfg-tag">Штульп 5+5</span>
+        </div>
+        <div style="margin-top:32px">
+          <a href="#form" class="btn btn-primary" onclick="setRole('client')">Рассчитать Single <span>→</span></a>
+        </div>
+      </div>
+      <div class="vis-wrap">
+        <div class="vis-box" style="padding:20px">
+          <!-- Переключатель схем -->
+          <div style="display:flex;gap:1px;background:var(--c-rule);margin-bottom:16px">
+            <button onclick="showScheme('s3','s3-1',this)" class="sch-btn active" style="flex:1;padding:7px 4px;font-family:Montserrat,sans-serif;font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;border:none;background:var(--c-ink);color:var(--c-white);cursor:pointer">3 РЕЛЬСА</button>
+            <button onclick="showScheme('s5','s5-1',this)" class="sch-btn" style="flex:1;padding:7px 4px;font-family:Montserrat,sans-serif;font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;border:none;background:var(--c-off);color:var(--c-text-muted);cursor:pointer">5 РЕЛЬСОВ</button>
+          </div>
+
+          <!-- ══ 3-РЕЛЬСОВЫЕ СХЕМЫ ══ -->
+          <div id="s3" class="scheme-group">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+
+              <!-- 3р: 2 панели, 1 фиксируется -->
+              <div class="mini-scheme active" id="s3-1" onclick="setActive('s3','s3-1')">
+                <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="112" height="82" fill="none" stroke="var(--c-rule-mid)" stroke-width="4"/>
+                  <rect x="4" y="4" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="4" y="82" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <!-- Фикс -->
+                  <rect x="8" y="8" width="50" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <line x1="12" y1="12" x2="54" y2="74" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <line x1="54" y1="12" x2="12" y2="74" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <!-- Подвижная -->
+                  <rect x="62" y="8" width="50" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <text x="87" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="12">⟷</text>
+                  <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">2 ПАН, 1 ФИКС</text>
+                </svg>
+              </div>
+
+              <!-- 3р: 3 панели -->
+              <div class="mini-scheme" id="s3-2" onclick="setActive('s3','s3-2')">
+                <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="112" height="82" fill="none" stroke="var(--c-rule-mid)" stroke-width="4"/>
+                  <rect x="4" y="4" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="4" y="82" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="8" y="8" width="34" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <text x="25" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="10">⟷</text>
+                  <rect x="45" y="8" width="34" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <text x="62" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="10">⟷</text>
+                  <rect x="82" y="8" width="34" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <text x="99" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="10">⟷</text>
+                  <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">3 ПАНЕЛИ</text>
+                </svg>
+              </div>
+
+              <!-- 3р: Штульп 2+2, 2 фикс -->
+              <div class="mini-scheme" id="s3-3" onclick="setActive('s3','s3-3')">
+                <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="112" height="82" fill="none" stroke="var(--c-rule-mid)" stroke-width="4"/>
+                  <rect x="4" y="4" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="4" y="82" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <!-- Группа левая: фикс + подвижная -->
+                  <rect x="8" y="8" width="24" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <line x1="10" y1="10" x2="30" y2="76" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <line x1="30" y1="10" x2="10" y2="76" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <rect x="34" y="8" width="24" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <text x="46" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="9">⟷</text>
+                  <!-- Штульп разрыв -->
+                  <line x1="60" y1="8" x2="60" y2="78" stroke="var(--c-rule-mid)" stroke-width="1.5" stroke-dasharray="3,2"/>
+                  <!-- Группа правая: подвижная + фикс -->
+                  <rect x="62" y="8" width="24" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <text x="74" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="9">⟷</text>
+                  <rect x="88" y="8" width="24" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <line x1="90" y1="10" x2="110" y2="76" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <line x1="110" y1="10" x2="90" y2="76" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="5.5" font-family="Montserrat" font-weight="700" letter-spacing="1">ШТУЛЬП 2+2, 2 ФИКС</text>
+                </svg>
+              </div>
+
+              <!-- 3р: Штульп 3+3 -->
+              <div class="mini-scheme" id="s3-4" onclick="setActive('s3','s3-4')">
+                <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="112" height="82" fill="none" stroke="var(--c-rule-mid)" stroke-width="4"/>
+                  <rect x="4" y="4" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="4" y="82" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <!-- Левые 3 -->
+                  <rect x="8" y="8" width="15" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="15" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <rect x="25" y="8" width="15" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="32" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <rect x="42" y="8" width="15" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="49" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <!-- Штульп -->
+                  <line x1="59" y1="8" x2="59" y2="78" stroke="var(--c-rule-mid)" stroke-width="1.5" stroke-dasharray="3,2"/>
+                  <!-- Правые 3 -->
+                  <rect x="61" y="8" width="15" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="68" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <rect x="78" y="8" width="15" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="85" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <rect x="95" y="8" width="17" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="103" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">ШТУЛЬП 3+3 (6 ПАН)</text>
+                </svg>
+              </div>
+            </div>
+            <div style="font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--c-text-muted);text-align:center">Ш 1500–3710 мм · В 1000–3000 мм · до 11 м²</div>
+          </div>
+
+          <!-- ══ 5-РЕЛЬСОВЫЕ СХЕМЫ ══ -->
+          <div id="s5" class="scheme-group" style="display:none">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+
+              <!-- 5р: 4 панели, 1 фиксируется -->
+              <div class="mini-scheme active" id="s5-1" onclick="setActive('s5','s5-1')">
+                <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="112" height="82" fill="none" stroke="var(--c-rule-mid)" stroke-width="4"/>
+                  <rect x="4" y="4" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="4" y="82" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <!-- Фикс -->
+                  <rect x="8" y="8" width="24" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <line x1="10" y1="10" x2="30" y2="76" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <line x1="30" y1="10" x2="10" y2="76" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <!-- 3 подвижных -->
+                  <rect x="34" y="8" width="24" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <text x="46" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="9">⟷</text>
+                  <rect x="60" y="8" width="24" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <text x="72" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="9">⟷</text>
+                  <rect x="86" y="8" width="26" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                  <text x="99" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="9">⟷</text>
+                  <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">4 ПАН, 1 ФИКС</text>
+                </svg>
+              </div>
+
+              <!-- 5р: 5 панелей -->
+              <div class="mini-scheme" id="s5-2" onclick="setActive('s5','s5-2')">
+                <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="112" height="82" fill="none" stroke="var(--c-rule-mid)" stroke-width="4"/>
+                  <rect x="4" y="4" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="4" y="82" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="8" y="8" width="19" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="17" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                  <rect x="29" y="8" width="19" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="38" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                  <rect x="50" y="8" width="19" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="59" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                  <rect x="71" y="8" width="19" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="80" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                  <rect x="92" y="8" width="20" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                  <text x="102" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                  <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">5 ПАНЕЛЕЙ</text>
+                </svg>
+              </div>
+
+              <!-- 5р: Штульп 4+4, 2 фикс -->
+              <div class="mini-scheme" id="s5-3" onclick="setActive('s5','s5-3')">
+                <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="112" height="82" fill="none" stroke="var(--c-rule-mid)" stroke-width="4"/>
+                  <rect x="4" y="4" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="4" y="82" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <!-- Лев: фикс + 3 подвижных -->
+                  <rect x="8" y="8" width="12" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <line x1="9" y1="9" x2="19" y2="77" stroke="var(--c-rule-mid)" stroke-width=".5"/>
+                  <line x1="19" y1="9" x2="9" y2="77" stroke="var(--c-rule-mid)" stroke-width=".5"/>
+                  <rect x="22" y="8" width="12" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <text x="28" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <rect x="36" y="8" width="12" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <text x="42" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <rect x="50" y="8" width="11" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <text x="55" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <!-- Штульп -->
+                  <line x1="63" y1="8" x2="63" y2="78" stroke="var(--c-rule-mid)" stroke-width="1.5" stroke-dasharray="3,2"/>
+                  <!-- Прав: 3 подвижных + фикс -->
+                  <rect x="65" y="8" width="12" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <text x="71" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <rect x="79" y="8" width="12" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <text x="85" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <rect x="93" y="8" width="12" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <text x="99" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="7">⟷</text>
+                  <rect x="107" y="8" width="9" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                  <line x1="108" y1="9" x2="115" y2="77" stroke="var(--c-rule-mid)" stroke-width=".5"/>
+                  <line x1="115" y1="9" x2="108" y2="77" stroke="var(--c-rule-mid)" stroke-width=".5"/>
+                  <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="5.5" font-family="Montserrat" font-weight="700" letter-spacing="1">ШТУЛЬП 4+4, 2 ФИКС</text>
+                </svg>
+              </div>
+
+              <!-- 5р: Штульп 5+5 -->
+              <div class="mini-scheme" id="s5-4" onclick="setActive('s5','s5-4')">
+                <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                  <rect x="4" y="4" width="112" height="82" fill="none" stroke="var(--c-rule-mid)" stroke-width="4"/>
+                  <rect x="4" y="4" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <rect x="4" y="82" width="112" height="4" fill="var(--c-rule-mid)"/>
+                  <!-- 5 левых -->
+                  <rect x="8" y="8" width="9" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="12" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <rect x="19" y="8" width="9" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="23" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <rect x="30" y="8" width="9" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="34" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <rect x="41" y="8" width="9" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="45" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <rect x="52" y="8" width="9" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="56" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <!-- Штульп -->
+                  <line x1="63" y1="8" x2="63" y2="78" stroke="var(--c-rule-mid)" stroke-width="1.5" stroke-dasharray="3,2"/>
+                  <!-- 5 правых -->
+                  <rect x="65" y="8" width="9" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="69" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <rect x="76" y="8" width="9" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="80" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <rect x="87" y="8" width="9" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="91" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <rect x="98" y="8" width="9" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="102" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <rect x="109" y="8" width="7" height="70" fill="rgba(194,205,212,.25)" stroke="var(--c-rule-mid)" stroke-width=".6"/>
+                  <text x="112" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                  <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">ШТУЛЬП 5+5 (10 ПАН)</text>
+                </svg>
+              </div>
+            </div>
+            <div style="font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--c-text-muted);text-align:center">Ш 2500–6000 мм · В 1000–3000 мм · до 24 м²</div>
+          </div>
+          <div class="vis-cap" style="position:static;margin-top:8px;text-align:right">SINGLE / Холодная</div>
+        </div>
+        <div class="vis-props">
+          <div class="vis-props-t">Конструктив</div>
+          <div class="vis-prop"><span>—</span> Колёса до 150 кг/панель — запатент. разработка</div>
+          <div class="vis-prop"><span>—</span> Нержавеющие рельсы + самодренирование</div>
+          <div class="vis-prop"><span>—</span> Направляющие подшипники — минимум трения</div>
+          <div class="vis-prop"><span>—</span> Двойной захват, улучшенный замок</div>
+          <div class="vis-prop"><span>—</span> Роль окна, двери или перегородки</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- THERMAL -->
+  <div id="tab-thermal" class="tab-panel">
+    <div class="product-layout">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+          <span class="thermal semi">Условно-тёплая</span>
+          <span style="font-size:9px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--c-glass-dk)">🇷🇺 Россия · 3–7 дн.</span>
+        </div>
+        <div class="product-brand">HUUN Sliding</div>
+        <h3 class="product-name">Thermal</h3>
+        <p class="product-sub">Стеклопакет · 4 рельса · Условно-тёплая</p>
+        <p class="product-desc">Те же запатентованные колёса до 150 кг/панель и нержавеющие рельсы, что в Single — плюс однокамерный стеклопакет. Специальный профиль верхней рейки снижает воздухопроницаемость. Продлевает сезон веранд, лоджий, беседок.</p>
+        <div class="specs">
+          <div class="spec"><div class="spec__k">Ширина</div><div class="spec__v">до 5 000 мм</div></div>
+          <div class="spec"><div class="spec__k">Высота</div><div class="spec__v">до 3 000 мм</div></div>
+          <div class="spec"><div class="spec__k">Площадь</div><div class="spec__v">до 15 м²</div></div>
+          <div class="spec"><div class="spec__k">Панель</div><div class="spec__v">560–1 200 мм</div></div>
+          <div class="spec"><div class="spec__k">Колёса</div><div class="spec__v">до 150 кг/пан.</div></div>
+          <div class="spec"><div class="spec__k">Стеклопакет</div><div class="spec__v">Однокамерный</div></div>
+          <div class="spec"><div class="spec__k">Рельсы</div><div class="spec__v">4</div></div>
+          <div class="spec hi"><div class="spec__k">Теплоизол.</div><div class="spec__v">R₀ ≥ 1,0</div></div>
+          <div class="spec"><div class="spec__k">Профиль</div><div class="spec__v">Al 6063 Т6</div></div>
+        </div>
+        <p class="cfg-label">4-рельс</p>
+        <div class="cfg-tags">
+          <span class="cfg-tag">2 пан., 1 фикс.</span><span class="cfg-tag">3 пан., 1 фикс.</span>
+          <span class="cfg-tag">4 панели</span><span class="cfg-tag">Штульп 3+3</span>
+          <span class="cfg-tag">Штульп 4+4</span>
+        </div>
+        <div class="notice">
+          <div class="notice__t">Важно</div>
+          <div class="notice__d">Sliding Thermal — <strong>условно-тёплая</strong> система. Лучше Single по теплоизоляции, но не заменяет полноценную тёплую систему для отапливаемых помещений. Для круглогодичного отапливаемого пространства — Libart Panora GUM/GUG.</div>
+        </div>
+        <a href="#form" class="btn btn-primary" onclick="setRole('client')">Рассчитать Thermal <span>→</span></a>
+      </div>
+      <div class="vis-wrap">
+        <div class="vis-box" style="padding:20px">
+          <div style="font-size:8px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--c-glass-dk);margin-bottom:12px;text-align:center">4-РЕЛЬСОВОЕ ИСПОЛНЕНИЕ</div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+
+            <!-- 4р: 2 панели, 1 фиксируется -->
+            <div class="mini-scheme active" id="t4-1" onclick="setActive('t4','t4-1')">
+              <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="4" width="112" height="82" fill="none" stroke="rgba(196,163,90,.6)" stroke-width="4"/>
+                <rect x="4" y="4" width="112" height="4" fill="rgba(196,163,90,.6)"/>
+                <rect x="4" y="82" width="112" height="4" fill="rgba(196,163,90,.6)"/>
+                <!-- Фикс -->
+                <rect x="8" y="8" width="50" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <line x1="12" y1="12" x2="54" y2="74" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                <line x1="54" y1="12" x2="12" y2="74" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                <!-- Стеклопакет -->
+                <rect x="62" y="8" width="50" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1.5"/>
+                <rect x="65" y="11" width="44" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width="1"/>
+                <text x="87" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="12">⟷</text>
+                <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">2 ПАН, 1 ФИКС</text>
+              </svg>
+            </div>
+
+            <!-- 4р: 3 панели, 1 фиксируется -->
+            <div class="mini-scheme" id="t4-2" onclick="setActive('t4','t4-2')">
+              <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="4" width="112" height="82" fill="none" stroke="rgba(196,163,90,.6)" stroke-width="4"/>
+                <rect x="4" y="4" width="112" height="4" fill="rgba(196,163,90,.6)"/>
+                <rect x="4" y="82" width="112" height="4" fill="rgba(196,163,90,.6)"/>
+                <!-- Фикс -->
+                <rect x="8" y="8" width="34" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <line x1="10" y1="10" x2="40" y2="76" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                <line x1="40" y1="10" x2="10" y2="76" stroke="var(--c-rule-mid)" stroke-width=".7"/>
+                <!-- 2 стеклопакета -->
+                <rect x="44" y="8" width="34" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1.5"/>
+                <rect x="47" y="11" width="28" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width="1"/>
+                <text x="61" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="9">⟷</text>
+                <rect x="80" y="8" width="32" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1.5"/>
+                <rect x="83" y="11" width="26" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width="1"/>
+                <text x="96" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="9">⟷</text>
+                <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">3 ПАН, 1 ФИКС</text>
+              </svg>
+            </div>
+
+            <!-- 4р: 4 панели -->
+            <div class="mini-scheme" id="t4-3" onclick="setActive('t4','t4-3')">
+              <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="4" width="112" height="82" fill="none" stroke="rgba(196,163,90,.6)" stroke-width="4"/>
+                <rect x="4" y="4" width="112" height="4" fill="rgba(196,163,90,.6)"/>
+                <rect x="4" y="82" width="112" height="4" fill="rgba(196,163,90,.6)"/>
+                <rect x="8" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1.2"/>
+                <rect x="11" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="20" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <rect x="34" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1.2"/>
+                <rect x="37" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="46" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <rect x="60" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1.2"/>
+                <rect x="63" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="72" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <rect x="86" y="8" width="26" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1.2"/>
+                <rect x="89" y="11" width="20" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="99" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">4 ПАНЕЛИ</text>
+              </svg>
+            </div>
+
+            <!-- 4р: Штульп 3+3, 2 фикс -->
+            <div class="mini-scheme" id="t4-4" onclick="setActive('t4','t4-4')">
+              <svg viewBox="0 0 120 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="4" width="112" height="82" fill="none" stroke="rgba(196,163,90,.6)" stroke-width="4"/>
+                <rect x="4" y="4" width="112" height="4" fill="rgba(196,163,90,.6)"/>
+                <rect x="4" y="82" width="112" height="4" fill="rgba(196,163,90,.6)"/>
+                <!-- Лев: фикс + 2 стеклопакета -->
+                <rect x="8" y="8" width="13" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                <line x1="9" y1="9" x2="20" y2="77" stroke="var(--c-rule-mid)" stroke-width=".5"/>
+                <line x1="20" y1="9" x2="9" y2="77" stroke="var(--c-rule-mid)" stroke-width=".5"/>
+                <rect x="23" y="8" width="13" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                <rect x="25" y="10" width="9" height="66" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".7"/>
+                <text x="29" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                <rect x="38" y="8" width="13" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                <rect x="40" y="10" width="9" height="66" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".7"/>
+                <text x="44" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                <!-- Штульп -->
+                <line x1="53" y1="8" x2="53" y2="78" stroke="var(--c-rule-mid)" stroke-width="1.5" stroke-dasharray="3,2"/>
+                <!-- Прав: 2 стеклопакета + фикс -->
+                <rect x="55" y="8" width="13" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                <rect x="57" y="10" width="9" height="66" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".7"/>
+                <text x="61" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                <rect x="70" y="8" width="13" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                <rect x="72" y="10" width="9" height="66" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".7"/>
+                <text x="76" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="6">⟷</text>
+                <rect x="85" y="8" width="13" height="70" fill="var(--c-glass-lt)" stroke="var(--c-rule-mid)" stroke-width=".8"/>
+                <line x1="86" y1="9" x2="97" y2="77" stroke="var(--c-rule-mid)" stroke-width=".5"/>
+                <line x1="97" y1="9" x2="86" y2="77" stroke="var(--c-rule-mid)" stroke-width=".5"/>
+                <text x="60" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="5.5" font-family="Montserrat" font-weight="700" letter-spacing="1">ШТУЛЬП 3+3, 2 ФИКС</text>
+              </svg>
+            </div>
+
+            <!-- 4р: Штульп 4+4 (8 панелей) — широкая -->
+            <div class="mini-scheme" id="t4-5" onclick="setActive('t4','t4-5')" style="grid-column:span 2">
+              <svg viewBox="0 0 240 90" width="100%" xmlns="http://www.w3.org/2000/svg">
+                <rect x="4" y="4" width="232" height="82" fill="none" stroke="rgba(196,163,90,.6)" stroke-width="4"/>
+                <rect x="4" y="4" width="232" height="4" fill="rgba(196,163,90,.6)"/>
+                <rect x="4" y="82" width="232" height="4" fill="rgba(196,163,90,.6)"/>
+                <!-- 4 левых стеклопакета -->
+                <rect x="8" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <rect x="11" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="20" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <rect x="34" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <rect x="37" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="46" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <rect x="60" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <rect x="63" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="72" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <rect x="86" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <rect x="89" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="98" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <!-- Штульп центр -->
+                <line x1="118" y1="8" x2="118" y2="78" stroke="var(--c-rule-mid)" stroke-width="2" stroke-dasharray="4,2"/>
+                <!-- 4 правых стеклопакета -->
+                <rect x="120" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <rect x="123" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="132" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <rect x="146" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <rect x="149" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="158" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <rect x="172" y="8" width="24" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <rect x="175" y="11" width="18" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="184" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <rect x="198" y="8" width="30" height="70" fill="rgba(194,205,212,.22)" stroke="var(--c-rule-mid)" stroke-width="1"/>
+                <rect x="201" y="11" width="24" height="64" fill="none" stroke="rgba(194,205,212,.5)" stroke-width=".8"/>
+                <text x="213" y="47" text-anchor="middle" fill="var(--c-glass-dk)" font-size="8">⟷</text>
+                <text x="118" y="86" text-anchor="middle" fill="var(--c-text-muted)" font-size="6" font-family="Montserrat" font-weight="700" letter-spacing="1">ШТУЛЬП 4+4 — 8 ПАНЕЛЕЙ (МАКС.)</text>
+              </svg>
+            </div>
+          </div>
+          <div style="font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--c-text-muted);text-align:center;margin-bottom:8px">Ш 2000–5000 мм · В 1000–3000 мм · до 20 м²</div>
+          <div class="vis-cap" style="position:static;text-align:right">THERMAL / Условно-тёплая</div>
+        </div>
+        <div class="vis-props">
+          <div class="vis-props-t">Конструктив</div>
+          <div class="vis-prop"><span>—</span> Однокамерный стеклопакет</div>
+          <div class="vis-prop"><span>—</span> R₀ ≥ 1,0 Вт/м²·°С — продлённый сезон</div>
+          <div class="vis-prop"><span>—</span> Спец. профиль верх. рейки — мин. воздухопроницаемость</div>
+          <div class="vis-prop"><span>—</span> Колёса до 150 кг/пан. + нержав. рельсы</div>
+          <div class="vis-prop"><span>—</span> Выбор цвета профиля и характеристик стекла</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     ПРИМЕНЕНИЕ — Заказчикам (B2C)
+══════════════════════════════════════════ -->
+<section class="section section--white" id="apply">
+  <p class="eyebrow sr">Заказчикам</p>
+  <h2 class="h2 sr d1">Для каких<br><em>пространств</em></h2>
+  <p class="section-desc sr d2">Монтаж выполняют сертифицированные дилеры-партнёры GGS по всей России. Оставьте заявку — подберём систему и дилера под ваш объект.</p>
+
+  <div class="use-grid">
+    <div class="use-card sr">
+      <div class="use-num">01</div>
+      <div class="use-seg">B2C · HoReCa</div>
+      <h3 class="use-title">Рестораны и кафе</h3>
+      <p class="use-text">Трансформируемые фасады и летние террасы. Single защищает от ветра и дождя, сохраняя ощущение открытого воздуха. Откройте сезон на 2–3 месяца раньше.</p>
+      <div class="use-card__line"></div>
+    </div>
+    <div class="use-card sr d1">
+      <div class="use-num">02</div>
+      <div class="use-seg">B2C · Жилое</div>
+      <h3 class="use-title">Частные дома и дачи</h3>
+      <p class="use-text">Веранды, лоджии, зимние сады, беседки. Thermal — для зон с требованием к теплоизоляции. Single — для летних павильонов и видовых террас.</p>
+      <div class="use-card__line"></div>
+    </div>
+    <div class="use-card sr d2">
+      <div class="use-num">03</div>
+      <div class="use-seg">B2C · Гостиничный</div>
+      <h3 class="use-title">Отели и курорты</h3>
+      <p class="use-text">Зоны лобби, кафе при бассейне, spa-павильоны. Панорамный вид без разрыва с природой. Круглогодичная эксплуатация открытых пространств.</p>
+      <div class="use-card__line"></div>
+    </div>
+    <div class="use-card sr">
+      <div class="use-num">04</div>
+      <div class="use-seg">B2C · Офисное</div>
+      <h3 class="use-title">Офисы и коворкинги</h3>
+      <p class="use-text">Внутренние перегородки, трансформируемые переговорные, разделение open-space без потери света. Бесшумный сдвиг — не отвлекает людей.</p>
+      <div class="use-card__line"></div>
+    </div>
+    <div class="use-card sr d1">
+      <div class="use-num">05</div>
+      <div class="use-seg">B2C · Wellness</div>
+      <h3 class="use-title">СПА, фитнес, бани</h3>
+      <p class="use-text">Зоны отдыха, патио, бани с видовым остеклением. Быстрое проветривание и трансформация пространства одним движением руки.</p>
+      <div class="use-card__line"></div>
+    </div>
+    <div class="use-card sr d2">
+      <div class="use-num">06</div>
+      <div class="use-seg">B2C · Девелопмент</div>
+      <h3 class="use-title">Балконы и лоджии ЖК</h3>
+      <p class="use-text">Sliding Thermal — тиражируемое решение для комфорт+ сегмента. Стабильная поставка от GGS, российское производство профиля.</p>
+      <div class="use-card__line"></div>
+    </div>
+  </div>
+
+  <div style="margin-top:40px;text-align:center">
+    <a href="#form" class="btn btn-primary" onclick="setRole('client')">Получить расчёт для объекта <span>→</span></a>
+  </div>
+</section>
+
+<!-- BAND -->
+<div class="band">
+  <div class="band__bg"></div>
+  <div class="band__content sr">
+    <p class="eyebrow eyebrow-inv">GGS · HUUN Sliding</p>
+    <h2 class="h2 h2-inv">Пространство без<br><em>границ</em></h2>
+    <p class="section-desc section-desc-inv" style="margin-bottom:0">Профиль производится в России. Независимость от импорта, поставка 3–7 рабочих дней, конкурентная цена для дилеров.</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     АРХИТЕКТОРАМ И ДИЗАЙНЕРАМ
+══════════════════════════════════════════ -->
+<section class="section section--off" id="arch">
+  <p class="eyebrow sr">Архитекторам и дизайнерам</p>
+  <h2 class="h2 sr d1">Технические<br><em>решения</em></h2>
+  <p class="section-desc sr d2">Полная проектная поддержка GGS: спецификации, конфигурации, техническая документация и помощь в подборе системы под любой замысел.</p>
+
+  <!-- Технические параметры -->
+  <div class="tech-strip sr d2">
+    <div class="tech-item">
+      <div class="tech-item__k">Профиль</div>
+      <div class="tech-item__v">Алюминий 6063 Т6</div>
+    </div>
+    <div class="tech-item">
+      <div class="tech-item__k">ГОСТ</div>
+      <div class="tech-item__v">Р 57352-2016</div>
+    </div>
+    <div class="tech-item">
+      <div class="tech-item__k">Колёса</div>
+      <div class="tech-item__v">до 150 кг/панель</div>
+    </div>
+    <div class="tech-item">
+      <div class="tech-item__k">Стекло</div>
+      <div class="tech-item__v">Только закалённое</div>
+    </div>
+  </div>
+
+  <!-- 4 карточки возможностей -->
+  <div class="arch-grid sr" style="margin-top:1px">
+    <div class="arch-card">
+      <div class="arch-card__icon">📋</div>
+      <div class="arch-card__title">Спецификации и чертежи</div>
+      <p class="arch-card__text">Полные технические паспорта систем Single и Thermal. Габаритные чертежи, разрезы профилей, схемы конфигураций для вставки в проектную документацию.</p>
+      <a href="#form" class="arch-card__link" onclick="setRole('arch')">Запросить техпакет →</a>
+    </div>
+    <div class="arch-card">
+      <div class="arch-card__icon">🗂</div>
+      <div class="arch-card__title">CAD / BIM файлы</div>
+      <p class="arch-card__text">Файлы HUUN Sliding в форматах DWG, DXF, RFA (Revit) для интеграции в вашу проектную среду. Актуальные библиотеки конфигураций.</p>
+      <a href="#form" class="arch-card__link" onclick="setRole('arch')">Запросить CAD/BIM →</a>
+    </div>
+    <div class="arch-card">
+      <div class="arch-card__icon">🔩</div>
+      <div class="arch-card__title">Подбор конфигурации</div>
+      <p class="arch-card__text">Нестандартные проёмы, угловые решения, штульповые соединения. Технический менеджер GGS поможет подобрать оптимальную конфигурацию под ваш проект.</p>
+      <a href="#form" class="arch-card__link" onclick="setRole('arch')">Обсудить проект →</a>
+    </div>
+    <div class="arch-card">
+      <div class="arch-card__icon">🏅</div>
+      <div class="arch-card__title">Сертификаты и соответствие</div>
+      <p class="arch-card__text">Профиль соответствует ГОСТ Р 57352-2016. Закалённое стекло по ГОСТ 30698. Полный комплект сертификационной документации для экспертизы проекта.</p>
+      <a href="#form" class="arch-card__link" onclick="setRole('arch')">Запросить сертификаты →</a>
+    </div>
+  </div>
+
+  <!-- Сравнительная таблица -->
+  <div style="margin-top:64px">
+    <p class="eyebrow sr">Помощь в выборе</p>
+    <h3 class="h2 sr d1" style="font-size:clamp(24px,3vw,40px)">Single <em>vs</em> Thermal</h3>
+    <div class="compare-wrap sr d2">
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Параметр</th>
+            <th>Sliding Single</th>
+            <th>Sliding Thermal <span class="badge-sm">СТЕКЛОПАКЕТ</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Теплоизоляция</td><td>Холодная</td><td class="va">Условно-тёплая R₀ ≥ 1,0</td></tr>
+          <tr><td>Стекло</td><td class="v">5–6 мм одиночное закал.</td><td class="va">Однокамерный стеклопакет</td></tr>
+          <tr><td>Макс. ширина</td><td class="v">до 6 000 мм</td><td class="v">до 5 000 мм</td></tr>
+          <tr><td>Макс. высота</td><td class="v">до 3 000 мм</td><td class="v">до 3 000 мм</td></tr>
+          <tr><td>Макс. площадь</td><td class="v">18 м² (5р) / 11 м² (3р)</td><td class="v">до 15 м²</td></tr>
+          <tr><td>Число рельсов</td><td>3 или 5</td><td>4</td></tr>
+          <tr><td>Колёса (патент)</td><td class="v">до 150 кг/панель</td><td class="v">до 150 кг/панель</td></tr>
+          <tr><td>Нижние рельсы</td><td class="v">Нержавеющая сталь</td><td class="v">Нержавеющая сталь</td></tr>
+          <tr><td>Профиль</td><td>Al 6063 Т6, ГОСТ Р 57352-2016</td><td>Al 6063 Т6, ГОСТ Р 57352-2016</td></tr>
+          <tr><td>Производство</td><td>🇷🇺 Россия, GGS</td><td>🇷🇺 Россия, GGS</td></tr>
+          <tr><td>Поставка</td><td>3–7 р.дней</td><td>3–7 р.дней</td></tr>
+          <tr><td>Применение</td><td>Кафе, беседки, открытые террасы</td><td class="va">Веранды, лоджии, закрытые пространства</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="margin-top:40px">
+    <a href="#form" class="btn btn-primary" onclick="setRole('arch')">Запросить КП для проекта <span>→</span></a>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     B2B DIVIDER
+══════════════════════════════════════════ -->
+<div class="b2b-divider sr">
+  <div class="b2b-divider__text">Вы монтажник или оконная компания? HUUN Sliding — стратегический B2B-продукт GGS с <em>высокой маржинальностью</em> и поставкой без таможни</div>
+  <a href="#dealer" class="btn btn-outline-dk">Условия партнёрства →</a>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ДИЛЕРАМ
+══════════════════════════════════════════ -->
+<section class="section section--dark" id="dealer">
+  <div class="dealer-grid">
+    <div>
+      <p class="eyebrow eyebrow-inv sr">Дилерам и партнёрам</p>
+      <h2 class="h2 h2-inv sr d1">Стать<br><em>дилером</em> GGS</h2>
+      <p class="section-desc section-desc-inv sr d2">GGS — эксклюзивный дистрибьютор HUUN в России. Собственная экструзия профиля: стабильная рублёвая цена, поставка 3–7 дней, высокая маржа для партнёров.</p>
+
+      <div class="dealer-pts">
+        <div class="dealer-pt sr">
+          <div class="dp-n">01</div>
+          <div><div class="dp-t">Поставка 3–7 рабочих дней</div>
+          <div class="dp-d">Никаких таможенных задержек. Принял заказ — назвал клиенту точный срок. Российский склад, рублёвая цена.</div></div>
+        </div>
+        <div class="dealer-pt sr d1">
+          <div class="dp-n">02</div>
+          <div><div class="dp-t">Готовые КП, шаблоны, материалы</div>
+          <div class="dp-d">Шаблоны коммерческих предложений, техдокументация, CAD-файлы, каталоги под каждую систему.</div></div>
+        </div>
+        <div class="dealer-pt sr d2">
+          <div class="dp-n">03</div>
+          <div><div class="dp-t">Обучение и сертификация</div>
+          <div class="dp-d">GGS Академия: очные и онлайн-курсы по монтажу Single и Thermal. Сертификат после обучения.</div></div>
+        </div>
+        <div class="dealer-pt sr d3">
+          <div class="dp-n">04</div>
+          <div><div class="dp-t">Техническое сопровождение</div>
+          <div class="dp-d">Персональный менеджер, помощь с замерами, поддержка на сложных объектах.</div></div>
+        </div>
+      </div>
+      <a href="#form" class="btn btn-outline-dk sr" onclick="setRole('dealer')">Стать дилером →</a>
+    </div>
+
+    <div class="sr d2">
+      <div style="font-size:8px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:rgba(255,255,255,.2);margin-bottom:14px">УРОВНИ ПАРТНЁРСТВА</div>
+      <div class="tiers">
+        <div class="tier si">
+          <div class="tier__info"><div class="tier__name">Silver</div><div class="tier__vol">Старт · базовый уровень</div></div>
+          <div class="tier__right"><div class="tier__pct">10–12%</div><div class="tier__disc">скидка</div></div>
+        </div>
+        <div class="tier go">
+          <div class="tier__info"><div class="tier__name">Gold</div><div class="tier__vol">Активный партнёр</div></div>
+          <div class="tier__right"><div class="tier__pct">15–17%</div><div class="tier__disc">скидка</div></div>
+        </div>
+        <div class="tier pl">
+          <div class="tier__info"><div class="tier__name">Platinum</div><div class="tier__vol">Стратегический партнёр</div></div>
+          <div class="tier__right"><div class="tier__pct">20–22%</div><div class="tier__disc">скидка</div></div>
+        </div>
+      </div>
+      <div class="b2b-track">
+        <div class="b2b-track__t">B2B трек HUUN Sliding</div>
+        <div class="b2b-track__d">Отдельная программа для дилеров, специализирующихся на монтаже Sliding. Приоритетная поставка, расширенный техпакет, совместный маркетинг, сертификация бригад.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     ФОРМА — умная, адаптируется под роль
+══════════════════════════════════════════ -->
+<section class="section section--off" id="form">
+  <p class="eyebrow sr">Связаться с GGS</p>
+  <h2 class="h2 sr d1">Оставьте<br><em>заявку</em></h2>
+  <p class="section-desc sr d2">Выберите, кто вы — форма подстроится под вашу задачу. Ответим в течение рабочего дня.</p>
+
+  <!-- Переключатель роли -->
+  <div class="role-switcher sr d2">
+    <button class="role-btn active" id="rb-client" onclick="setRole('client')">
+      <div class="role-btn__icon">🏛</div>
+      <div class="role-btn__label">Заказчик</div>
+      <div class="role-btn__sub">Хочу установить на объекте</div>
+    </button>
+    <button class="role-btn" id="rb-arch" onclick="setRole('arch')">
+      <div class="role-btn__icon">📐</div>
+      <div class="role-btn__label">Архитектор</div>
+      <div class="role-btn__sub">Нужен техпакет / КП для проекта</div>
+    </button>
+    <button class="role-btn" id="rb-dealer" onclick="setRole('dealer')">
+      <div class="role-btn__icon">🤝</div>
+      <div class="role-btn__label">Дилер</div>
+      <div class="role-btn__sub">Хочу стать партнёром GGS</div>
+    </button>
+  </div>
+
+  <div class="form-grid">
+    <!-- Левая колонка — обещания, меняются под роль -->
+    <div>
+      <!-- Заказчик -->
+      <div class="form-promise active" id="promise-client">
+        <div class="form-promise__title">Что вы получите</div>
+        <div class="form-pts">
+          <div class="form-pt"><div class="form-pt__n">01</div><div class="form-pt__t"><strong>Расчёт стоимости</strong> под ваши размеры и конфигурацию</div></div>
+          <div class="form-pt"><div class="form-pt__n">02</div><div class="form-pt__t"><strong>Подбор системы</strong> — Single или Thermal под задачу объекта</div></div>
+          <div class="form-pt"><div class="form-pt__n">03</div><div class="form-pt__t"><strong>Контакт сертифицированного дилера</strong> в вашем регионе</div></div>
+          <div class="form-pt"><div class="form-pt__n">04</div><div class="form-pt__t"><strong>Ответ за 1 рабочий день</strong> — живой менеджер, не бот</div></div>
+        </div>
+      </div>
+      <!-- Архитектор -->
+      <div class="form-promise" id="promise-arch">
+        <div class="form-promise__title">Что вы получите</div>
+        <div class="form-pts">
+          <div class="form-pt"><div class="form-pt__n">01</div><div class="form-pt__t"><strong>Технический паспорт</strong> системы — характеристики, разрезы, ГОСТ</div></div>
+          <div class="form-pt"><div class="form-pt__n">02</div><div class="form-pt__t"><strong>CAD / BIM файлы</strong> — DWG, DXF, RFA под вашу проектную среду</div></div>
+          <div class="form-pt"><div class="form-pt__n">03</div><div class="form-pt__t"><strong>Коммерческое предложение</strong> для включения в смету</div></div>
+          <div class="form-pt"><div class="form-pt__n">04</div><div class="form-pt__t"><strong>Консультация</strong> по нестандартным конфигурациям и проёмам</div></div>
+        </div>
+      </div>
+      <!-- Дилер -->
+      <div class="form-promise" id="promise-dealer">
+        <div class="form-promise__title">Что вы получите</div>
+        <div class="form-pts">
+          <div class="form-pt"><div class="form-pt__n">01</div><div class="form-pt__t"><strong>Условия партнёрства</strong> Silver / Gold / Platinum под ваш объём</div></div>
+          <div class="form-pt"><div class="form-pt__n">02</div><div class="form-pt__t"><strong>Прайс-лист и техпакет</strong> HUUN Sliding для расчёта объектов</div></div>
+          <div class="form-pt"><div class="form-pt__n">03</div><div class="form-pt__t"><strong>Информацию об обучении</strong> в GGS Академии и сертификации</div></div>
+          <div class="form-pt"><div class="form-pt__n">04</div><div class="form-pt__t"><strong>Персональный менеджер</strong> — выход на партнёрскую программу</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Правая колонка — форма -->
+    <div class="sr d1">
+      <div class="form-box">
+        <div class="form-box-title" id="formTitle">Заявка — Заказчик</div>
+        <div class="form-box-sub">Ответим в течение рабочего дня</div>
+
+        <div id="formContent">
+          <!-- Скрытое поле роли -->
+          <input type="hidden" id="fRole" value="client">
+
+          <!-- Система — общая -->
+          <div class="field">
+            <label class="field__label">Система</label>
+            <select class="field__select" id="fSystem">
+              <option value="">Выберите или пропустите...</option>
+              <option>Sliding Single (холодная)</option>
+              <option>Sliding Thermal (условно-тёплая)</option>
+              <option>Помогите выбрать</option>
+            </select>
+          </div>
+
+          <!-- Поля для Заказчика -->
+          <div class="role-fields active" id="fields-client">
+            <div class="form-row2" style="margin-top:1px">
+              <div class="field">
+                <label class="field__label">Ширина проёма, мм</label>
+                <input class="field__input" id="fW" type="text" placeholder="напр. 3600">
+              </div>
+              <div class="field" style="border-left:none">
+                <label class="field__label">Высота проёма, мм</label>
+                <input class="field__input" id="fH" type="text" placeholder="напр. 2400">
+              </div>
+            </div>
+            <div class="field" style="margin-top:1px">
+              <label class="field__label">Тип объекта</label>
+              <select class="field__select" id="fObj">
+                <option value="">Выберите...</option>
+                <option>Ресторан / кафе</option>
+                <option>Частный дом / дача</option>
+                <option>Отель / курорт</option>
+                <option>Офис / БЦ</option>
+                <option>СПА / фитнес</option>
+                <option>Жилой комплекс</option>
+                <option>Другое</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Поля для Архитектора -->
+          <div class="role-fields" id="fields-arch">
+            <div class="field" style="margin-top:1px">
+              <label class="field__label">Название проекта</label>
+              <input class="field__input" id="fProj" type="text" placeholder="напр. ЖК Ривьера, корп. 2">
+            </div>
+            <div class="field" style="margin-top:1px">
+              <label class="field__label">Что нужно</label>
+              <select class="field__select" id="fNeed">
+                <option value="">Выберите...</option>
+                <option>Технический паспорт / спецификации</option>
+                <option>CAD / BIM файлы</option>
+                <option>Коммерческое предложение для сметы</option>
+                <option>Консультация по конфигурации</option>
+                <option>Всё вместе</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Поля для Дилера -->
+          <div class="role-fields" id="fields-dealer">
+            <div class="field" style="margin-top:1px">
+              <label class="field__label">Регион работы</label>
+              <input class="field__input" id="fRegion" type="text" placeholder="напр. Краснодар и Краснодарский край">
+            </div>
+            <div class="field" style="margin-top:1px">
+              <label class="field__label">Текущая деятельность</label>
+              <select class="field__select" id="fBiz">
+                <option value="">Выберите...</option>
+                <option>Оконная / фасадная компания</option>
+                <option>Строительная / монтажная бригада</option>
+                <option>Дизайн-бюро с монтажом</option>
+                <option>Другое</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Контакты — общие -->
+          <div class="form-row2" style="margin-top:1px">
+            <div class="field">
+              <label class="field__label">Имя *</label>
+              <input class="field__input" id="fName" type="text" placeholder="Ваше имя">
+            </div>
+            <div class="field" style="border-left:none">
+              <label class="field__label">Телефон *</label>
+              <input class="field__input" id="fPhone" type="tel" placeholder="+7 (___) ___-__-__">
+            </div>
+          </div>
+          <div class="field" style="margin-top:1px">
+            <label class="field__label">Комментарий</label>
+            <textarea class="field__textarea" id="fComment" placeholder="Опишите задачу или задайте вопрос..."></textarea>
+          </div>
+
+          <button class="form-submit" onclick="submitForm()">
+            <span id="submitLabel">Отправить заявку</span>
+            <span class="arr">→</span>
+          </button>
+          <div class="form-note">
+            Нажимая кнопку, вы соглашаетесь с обработкой персональных данных.<br>
+            Все материалы носят информационный характер и не являются публичной офертой (ст. 437 ГК РФ).
+          </div>
+        </div>
+
+        <div class="success-msg" id="successMsg">
+          <div class="success-icon">—</div>
+          <div class="success-title">Заявка принята</div>
+          <div class="success-text">Менеджер GGS свяжется в течение рабочего дня. Мы уточним детали и подготовим ответ под вашу задачу.</div>
+        </div>
+      </div>
+
+      <div class="form-contacts">
+        <div class="fc"><div class="fc__k">Тел. (бесплатно)</div><div class="fc__v">+7 (800) 250-31-05</div></div>
+        <div class="fc" style="border-left:1px solid var(--c-rule)"><div class="fc__k">Email</div><div class="fc__v">info@ggs.com.ru</div></div>
+        <div class="fc" style="border-left:1px solid var(--c-rule)"><div class="fc__k">Москва</div><div class="fc__v">Башня ОКО, оф. 74-04</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     FAQ — по сегментам
+══════════════════════════════════════════ -->
+<section class="section section--white" id="faq">
+  <p class="eyebrow sr">Частые вопросы</p>
+  <h2 class="h2 sr d1">Отвечаем<br><em>честно</em></h2>
+
+  <div class="faq-cols sr d2">
+    <div>
+      <div class="faq-seg-label" style="padding-top:0">Заказчикам</div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">В чём разница между Single и Thermal?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">Single — холодная система на одиночном стекле 5–6 мм: защищает от ветра и дождя, без теплоизоляции. Thermal — на однокамерном стеклопакете, даёт R₀ ≥ 1,0 Вт/м²·°С и продлевает сезон. Thermal значительно теплее, но не заменяет полноценную систему для отапливаемых пространств.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">Кто выполняет монтаж?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">GGS не выполняет монтаж самостоятельно. Установку производят сертифицированные дилеры-партнёры, прошедшие обучение в GGS Академии. Мы порекомендуем партнёра в вашем регионе.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">Нужна полноценно тёплая система — что выбрать?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">Для полноценного утепления отапливаемых помещений — Libart Panora GUM (Uw ≈ 1,8), GUF (Uw ≈ 1,6) или флагман GUG / Maxima (Uw = 1,3–1,45). Все системы есть в портфеле GGS — подберём нужное.</div>
+      </div>
+      <div class="faq-seg-label">Архитекторам</div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">Какие форматы документации предоставляет GGS?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">Технические паспорта систем, габаритные чертежи, разрезы профилей (PDF), CAD-файлы (DWG, DXF), BIM-объекты (RFA для Revit). Все документы предоставляются бесплатно после запроса через форму.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">Возможны нестандартные конфигурации?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">Да. Угловые решения, нестандартная ширина панели, индивидуальные штульповые соединения — по согласованию с заводом. Технический менеджер GGS поможет с проработкой узлов.</div>
+      </div>
+    </div>
+    <div>
+      <div class="faq-seg-label" style="padding-top:0">Дилерам</div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">Почему поставка всего 3–7 дней?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">GGS самостоятельно экструдирует профиль HUUN Sliding на производстве в России (~6 700 м²). Нет таможни, нет курсовых рисков — срок 3–7 рабочих дней вместо 60+ при импорте.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">Как начать работать с GGS?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">Оставьте заявку через форму, выбрав «Дилер». Менеджер GGS обсудит объём, регион, уровень программы (Silver / Gold / Platinum) и запишет на обучение в GGS Академии.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">Что входит в дилерский пакет?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">Скидка по уровню (10–22%), шаблоны КП, технические паспорта, CAD-файлы, обучение монтажу с сертификацией, персональный менеджер и техподдержка на объектах.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">Каковы максимальные размеры систем?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">Single: ширина до 6 000 мм, высота до 3 000 мм. Площадь: до 18 м² (5 рельс) или 11 м² (3 рельса). Thermal: ширина до 5 000 мм, высота до 3 000 мм, площадь до 15 м². Нестандарт — по запросу.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-item__q" onclick="toggleFaq(this)">GGS является производителем HUUN?<span class="faq-icon">+</span></div>
+        <div class="faq-item__a">GGS — эксклюзивный дистрибьютор бренда HUUN в России. Исключение: профиль HUUN Sliding GGS производит самостоятельно методом экструзии на российском заводе, что и обеспечивает скорость поставки.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════ -->
+<footer>
+  <div class="footer-top">
+    <div>
+      <div class="footer-logo">GG<span class="ls">S</span></div>
+      <div class="footer-about">Global Glass Systems — эксклюзивный дистрибьютор HUUN, Libart, Interax, Gunpay в России. 3 500+ объектов с 2018 года.</div>
+    </div>
+    <div>
+      <div class="footer-col-t">Продукты</div>
+      <div class="footer-links">
+        <a href="#">HUUN Sliding</a>
+        <a href="#">HUUN Pergola / Bioclimatic</a>
+        <a href="#">Libart Panora</a>
+        <a href="#">Libart SolaGlide</a>
+        <a href="#">Interax ARCUS</a>
+        <a href="#">Gunpay Zip-Screen</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-t">Контакты</div>
+      <div class="footer-contacts">
+        <div class="footer-contact">+7 (800) 250-31-05<br>+7 (925) 292-52-96</div>
+        <div class="footer-contact">info@ggs.com.ru · ggs.com.ru</div>
+        <div class="footer-contact">Москва-Сити, Башня ОКО, оф. 74-04</div>
+        <div class="footer-contact">Ростов-на-Дону, БЦ «Пять морей», оф. 302</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-copy">
+      © 2025 Global Glass Systems<br>
+      Все материалы носят информационный характер и не являются публичной офертой (ст. 437 ГК РФ).
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ══════════════════════════════════════════
+   SLIDING INTRO
+══════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', () => {
+  const intro  = document.getElementById('sIntro');
+  const rTop   = document.getElementById('rTop');
+  const rBot   = document.getElementById('rBot');
+  const hint   = document.getElementById('sHint');
+  const arrows = ['a1','a2','a3'].map(id => document.getElementById(id));
+  const panels = [0,1,2,3,4].map(i => document.getElementById('ip'+i));
+  const ease1  = 'cubic-bezier(.4,0,.2,1)';
+  const ease2  = 'cubic-bezier(.76,0,.24,1)';
+
+  document.body.style.overflow = 'hidden';
+
+  // Рельсы появляются
+  [rTop,rBot].forEach(r=>{
+    r.style.transition=`transform .45s ${ease1}`;
+    r.style.transform='scaleX(1)';
+  });
+  // Лого
+  setTimeout(()=>{hint.style.transition='opacity .4s ease';hint.style.opacity='1';},350);
+  // Стрелки
+  arrows.forEach((a,i)=>setTimeout(()=>{
+    a.style.transition=`transform .35s ${ease1}`;a.style.transform='scaleX(1)';
+  },650+i*140));
+  // Панели уезжают вправо
+  const DUR=680,DEL=110;
+  panels.forEach((p,i)=>setTimeout(()=>{
+    p.style.transition=`transform ${DUR}ms ${ease2}`;
+    p.style.transform='translateX(105%)';
+  },1300+i*DEL));
+  // Рельсы уходят
+  setTimeout(()=>{
+    [rTop,rBot].forEach(r=>{
+      r.style.transition=`transform .5s ${ease2}`;
+      r.style.transformOrigin='right';
+      r.style.transform='scaleX(0)';
+    });
+  },1300+(panels.length-1)*DEL+200);
+  // Финал
+  const TOTAL=1300+(panels.length-1)*DEL+DUR+120;
+  setTimeout(()=>{
+    intro.classList.add('gone');
+    document.body.style.overflow='';
+    // Hero left каскад
+    document.querySelectorAll('.hero__left>*').forEach((el,i)=>{
+      el.style.transform='translateY(22px)';
+      el.style.transition=`opacity .65s ease ${i*130}ms,transform .65s ease ${i*130}ms`;
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        el.style.opacity='1';el.style.transform='translateY(0)';
+      }));
+    });
+    const hr=document.querySelector('.hero__right');
+    const hs=document.querySelector('.hero__scroll');
+    if(hr)hr.classList.add('vis');
+    if(hs)hs.classList.add('vis');
+  },TOTAL);
+});
+
+/* NAV SCROLL */
+const nav=document.getElementById('nav');
+window.addEventListener('scroll',()=>nav.classList.toggle('scrolled',window.scrollY>60));
+
+/* HERO RAILS */
+const railsEl=document.getElementById('heroRails');
+for(let i=0;i<14;i++){
+  const r=document.createElement('div');
+  r.className='hero__rail';
+  r.style.left=(6+i*7)+'%';
+  r.style.opacity=((Math.random()*.5+.3)*.06)+'';
+  railsEl.appendChild(r);
+}
+
+/* CURSOR */
+if(window.matchMedia('(pointer:fine)').matches){
+  const cur=document.getElementById('cursor');
+  const ring=document.getElementById('cursor-ring');
+  if(cur&&ring){
+    let mx=0,my=0,rx=0,ry=0;
+    document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;
+      cur.style.left=mx+'px';cur.style.top=my+'px';});
+    (function lerp(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;
+      ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(lerp);})();
+  }
+}
+
+/* SCROLL REVEAL */
+const srObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');srObs.unobserve(e.target);}});
+},{threshold:.1});
+document.querySelectorAll('.sr').forEach(el=>srObs.observe(el));
+
+/* PRODUCT TABS */
+function switchTab(id,btn){
+  document.querySelectorAll('.tab-panel').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.ptab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* FAQ */
+function toggleFaq(el){
+  const item=el.closest('.faq-item');
+  const isOpen=item.classList.contains('open');
+  document.querySelectorAll('.faq-item.open').forEach(i=>i.classList.remove('open'));
+  if(!isOpen)item.classList.add('open');
+}
+
+/* ══════════════════════════════════════════
+   УМНАЯ ФОРМА — переключение роли
+══════════════════════════════════════════ */
+const roleMeta = {
+  client: { title:'Заявка — Заказчик',  submit:'Отправить заявку' },
+  arch:   { title:'Запрос — Архитектор', submit:'Запросить материалы' },
+  dealer: { title:'Заявка — Дилер',     submit:'Стать партнёром GGS' },
+};
+
+function setRole(role){
+  // Кнопки
+  ['client','arch','dealer'].forEach(r=>{
+    document.getElementById('rb-'+r)?.classList.toggle('active',r===role);
+    document.getElementById('fields-'+r)?.classList.toggle('active',r===role);
+    document.getElementById('promise-'+r)?.classList.toggle('active',r===role);
+  });
+  // Заголовок и кнопка
+  document.getElementById('fRole').value=role;
+  document.getElementById('formTitle').textContent=roleMeta[role].title;
+  document.getElementById('submitLabel').textContent=roleMeta[role].submit;
+  // Скролл к форме (если клик из другого места)
+  const formEl=document.getElementById('form');
+  const top=formEl.getBoundingClientRect().top+window.scrollY-80;
+  if(window.scrollY<top-200)window.scrollTo({top,behavior:'smooth'});
+}
+
+/* SCHEME SWITCHER (Single) */
+function showScheme(groupId, firstId, btn) {
+  // Переключаем видимость групп
+  document.querySelectorAll('.scheme-group').forEach(g => g.style.display = 'none');
+  const group = document.getElementById(groupId);
+  if (group) group.style.display = 'block';
+  // Кнопки — ищем соседей через parentElement
+  btn.parentElement.querySelectorAll('.sch-btn').forEach(b => {
+    b.style.background = 'var(--c-off)'; b.style.color = 'var(--c-text-muted)';
+  });
+  btn.style.background = 'var(--c-ink)'; btn.style.color = 'var(--c-white)';
+  // Активируем первую схему группы
+  setActive(groupId, firstId);
+}
+
+function setActive(group, id) {
+  // Убираем active у всех схем группы
+  document.querySelectorAll('#'+group+' .mini-scheme').forEach(el => el.classList.remove('active'));
+  // Ставим active нужной
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+}
+function submitForm(){
+  const name=document.getElementById('fName').value.trim();
+  const phone=document.getElementById('fPhone').value.trim();
+  if(!name||!phone){
+    alert('Пожалуйста, заполните имя и телефон.');return;
+  }
+  document.getElementById('formContent').style.display='none';
+  document.getElementById('successMsg').classList.add('vis');
+}
+</script>
+</body>
+</html>
